@@ -25,5 +25,6 @@ public class CommandConsoleManager : MonoBehaviour
     public void OpenCommandConsole()
     {
         commandConsole.SetActive(true);
+        ConsoleUIManager.Instance.SetConsoleInitialState();
     }
 }

@@ -8,16 +8,27 @@ public enum ConsoleMessageType { Info, Warning, Error, Command }
 
 public class ConsoleUIManager : MonoBehaviour
 {
-
+    private readonly List<ConsoleLine> activeLines = new List<ConsoleLine>();
+    private readonly List<ConsoleLine> pooledLines = new List<ConsoleLine>();
+    public static ConsoleUIManager Instance { get; private set; }
     Dictionary<string, ConsoleCommand> commands = new Dictionary<string, ConsoleCommand>();
     [SerializeField] CommandRegistry commandRegistry;
     [SerializeField] TMP_InputField inputField;
     [SerializeField] ScrollRect scrollRect;
     [SerializeField] ConsoleLine messagePrefab;
     [SerializeField] int maxLines = 200;
+    [SerializeField] GameObject commandConsole;
+    [SerializeField] TextMeshProUGUI suggestionText;
 
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
         foreach (ConsoleCommand command in commandRegistry.commands)
         {
             if (string.IsNullOrWhiteSpace(command.CommandName))
@@ -32,17 +43,69 @@ public class ConsoleUIManager : MonoBehaviour
     {
         SetConsoleInitialState();
     }
+    private void Update()
+    {
+        HandleInput();
+    }
+    private void HandleInput()
+    {
+        if(Input.GetKeyDown(KeyCode.Tab))
+        {
+            if(inputField.isFocused && suggestionText.text.Length > 0)
+            {
+                inputField.text = $"{suggestionText.text} ";
+                inputField.MoveTextEnd(false);
+            }
+        }
+    }
     void OnEnable()
     {
         inputField.onSubmit.AddListener(SubmitMessage);
+        inputField.onValueChanged.AddListener(SuggestMessage);
         inputField.ActivateInputField();
     }
 
     void OnDisable()
     {
         inputField.onSubmit.RemoveListener(SubmitMessage);
+        inputField.onValueChanged.RemoveListener(SuggestMessage);
     }
+    void SuggestMessage(string currentMessage)
+    {
+        string  currentSuggestionText = string.Empty;
+        if (string.IsNullOrEmpty(currentMessage) || !currentMessage.StartsWith("/") || currentMessage.Contains(" "))
+        {
+            suggestionText.text = "";
+        }
+        else
+        {
+            currentSuggestionText = GetSuggestedCommand(currentMessage);
+            suggestionText.text = currentSuggestionText;
+        }
+    }
+    string GetSuggestedCommand(string currentMessage)
+    {
+        string textTyped = currentMessage.Substring(1);
+        string suggestiontext = string.Empty;
+        if (textTyped.Length == 0) return "";
 
+        string best = null;
+
+        foreach (string name in commands.Keys)
+        {
+            if (name.Length <= textTyped.Length) continue;
+            if (!name.StartsWith(textTyped, StringComparison.OrdinalIgnoreCase)) continue;
+
+            if (best == null || string.Compare(name, best, StringComparison.OrdinalIgnoreCase) < 0) 
+            {
+                best = name;
+            }
+        }
+
+        if (best == null) return "";
+        suggestiontext = currentMessage + best.Substring(textTyped.Length);
+        return suggestiontext;
+    }
     void SubmitMessage(string inputMessage)
     {
         if (string.IsNullOrWhiteSpace(inputMessage)) return;
@@ -65,9 +128,12 @@ public class ConsoleUIManager : MonoBehaviour
     {
         Transform content = scrollRect.content;
 
-        if (content.childCount >= maxLines) Destroy(content.GetChild(0).gameObject);
+        if (content.childCount >= maxLines) 
+        {
+            return;
+        };
 
-        ConsoleLine line = Instantiate(messagePrefab, content);
+        ConsoleLine line = GetLine();
         line.SetText(message, GetColor(lineType));
 
         Canvas.ForceUpdateCanvases();
@@ -91,8 +157,8 @@ public class ConsoleUIManager : MonoBehaviour
             return;
         }
 
-        string[] args = words[1..];          // everything after the command name
-        string output = command.ExecuteCommand(args);
+        string[] arguments = words[1..];
+        string output = command.ExecuteCommand(arguments);
 
         if (!string.IsNullOrEmpty(output))
         {
@@ -100,10 +166,45 @@ public class ConsoleUIManager : MonoBehaviour
         }
     }
 
-    void SetConsoleInitialState()
+    public void ClearConsole()
+    {
+        foreach(ConsoleLine line in activeLines)
+        {
+            line.gameObject.SetActive(false);
+        }
+        pooledLines.AddRange(activeLines);
+        activeLines.Clear();
+        SetConsoleInitialState();
+    }
+    public void SetConsoleInitialState()
     {
         AddMessage("Write a command after the /", ConsoleMessageType.Info);
         AddMessage("Type /help to see commands info", ConsoleMessageType.Info);
+    }
+    private ConsoleLine GetLine()
+    {
+        ConsoleLine line;
+
+        if (pooledLines.Count > 0)
+        {
+            int last = pooledLines.Count - 1;
+            line = pooledLines[last];
+            pooledLines.RemoveAt(last);
+            line.gameObject.SetActive(true);
+        }
+        else if (activeLines.Count >= maxLines)
+        {
+            line = activeLines[0];
+            activeLines.RemoveAt(0);
+        }
+        else
+        {
+            line = Instantiate(messagePrefab, scrollRect.content);
+        }
+
+        line.transform.SetAsLastSibling();
+        activeLines.Add(line);
+        return line;
     }
     static Color GetColor(ConsoleMessageType type)
     {
@@ -120,5 +221,17 @@ public class ConsoleUIManager : MonoBehaviour
             default:
                 return Color.white;
         }
+    }
+    public void OpenConsole()
+    {
+        commandConsole.SetActive(true);
+        inputField.text = "";
+        inputField.ActivateInputField();
+        Canvas.ForceUpdateCanvases();
+        scrollRect.verticalNormalizedPosition = 0f;
+    }
+    public void CloseConsole()
+    {
+        commandConsole.SetActive(false);
     }
 }

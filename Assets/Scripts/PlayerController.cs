@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-    [SerializeField] CommandConsoleManager commandConsole;
+    [SerializeField] GameObject sceneInfo;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -19,7 +19,12 @@ public class PlayerController : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.F))
         {
-            commandConsole.OpenCommandConsole();
+            ClearUI();
+            ConsoleUIManager.Instance.OpenConsole();
         }
+    }
+    private void ClearUI()
+    {
+        sceneInfo.SetActive(false);
     }
 }

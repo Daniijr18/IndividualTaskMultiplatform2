@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: help
   m_EditorClassIdentifier: Assembly-CSharp::HelpCommand
   commandName: help
-  commandDescription: Shows all commands and what they do
+  commandDescription: Shows all available commands and their use
   commandRegistry: {fileID: 11400000, guid: 1b5c8655618d5404896eb07f64340169, type: 2}
