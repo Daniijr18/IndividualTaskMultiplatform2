@@ -6,13 +6,13 @@ using UnityEngine.Windows;
 [CreateAssetMenu(fileName = "loadscene", menuName = "Console/Commands/LoadScene")]
 public class LoadSceneCommand : ConsoleCommand
 {
-    public override string ExecuteCommand(string[] input)
+    public override string ExecuteCommand(string[] arguments)
     {
-        if (input.Length == 0)
+        if (arguments.Length == 0)
         {
             return "No scene index provided";
         }
-        string sceneIndexText = input[0];
+        string sceneIndexText = arguments[0];
         int sceneIndex = int.Parse(sceneIndexText);
         int sceneCount = SceneManager.sceneCountInBuildSettings;
         if(sceneIndex < 0)

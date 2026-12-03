@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public enum ConsoleMessageType { Info, Warning, Error, Command }
+public enum ConsoleMessageType { Info, Warning, Error, Command, Exception }
 
 public class ConsoleUIManager : MonoBehaviour
 {
@@ -63,12 +63,14 @@ public class ConsoleUIManager : MonoBehaviour
         inputField.onSubmit.AddListener(SubmitMessage);
         inputField.onValueChanged.AddListener(SuggestMessage);
         inputField.ActivateInputField();
+        Application.logMessageReceived += HandleUnityConsoleLogs;
     }
 
     void OnDisable()
     {
         inputField.onSubmit.RemoveListener(SubmitMessage);
         inputField.onValueChanged.RemoveListener(SuggestMessage);
+        Application.logMessageReceived -= HandleUnityConsoleLogs;
     }
     void SuggestMessage(string currentMessage)
     {
@@ -105,6 +107,29 @@ public class ConsoleUIManager : MonoBehaviour
         if (best == null) return "";
         suggestiontext = currentMessage + best.Substring(textTyped.Length);
         return suggestiontext;
+    }
+    void HandleUnityConsoleLogs(string logMessage, string trackRace, LogType messageType)
+    {
+        ConsoleMessageType consoleMessageType = ConsoleMessageType.Command;
+        switch(messageType)
+        {
+            case LogType.Log:
+                consoleMessageType = ConsoleMessageType.Info;
+                break;
+            case LogType.Warning:
+                consoleMessageType = ConsoleMessageType.Warning;
+                break;
+            case LogType.Error:
+                consoleMessageType = ConsoleMessageType.Error;
+                break;
+            case LogType.Exception:
+                consoleMessageType = ConsoleMessageType.Exception;
+                break;
+            case LogType.Assert:
+                consoleMessageType = ConsoleMessageType.Error;
+                break;
+        }
+        AddMessage(logMessage, consoleMessageType);
     }
     void SubmitMessage(string inputMessage)
     {
@@ -218,6 +243,8 @@ public class ConsoleUIManager : MonoBehaviour
                 return Color.red;
             case ConsoleMessageType.Warning:
                 return Color.yellow;
+            case ConsoleMessageType.Exception:
+                return Color.green;
             default:
                 return Color.white;
         }
