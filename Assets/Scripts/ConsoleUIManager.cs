@@ -257,6 +257,22 @@ public class ConsoleUIManager : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 0f;
     }
+    public void DebugLogTest()
+    {
+        Debug.Log("Console log test");
+    }
+    public void DebugWarnLogTest()
+    {
+        Debug.LogWarning("Console warn test");
+    }
+    public void DebugErrorLogTest()
+    {
+        Debug.LogError("Console error test");
+    }
+    public void DebugExceptionLogTest()
+    {
+        throw new System.Exception("Console exception test");
+    }
     public void CloseConsole()
     {
         commandConsole.SetActive(false);
