@@ -7,5 +7,5 @@ public abstract class ConsoleCommand : ScriptableObject
 
     public string CommandName => commandName;
     public string Description => commandDescription;
-    public abstract string ExecuteCommand(string[] args);
+    public abstract ConsoleMessage ExecuteCommand(string[] args);
 }

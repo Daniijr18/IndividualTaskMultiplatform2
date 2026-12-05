@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec4788d3e18c7aa48a82a16810d0737c, type: 3}
+  m_Name: spawn
+  m_EditorClassIdentifier: Assembly-CSharp::SpawnCommand
+  commandName: spawn
+  commandDescription: 'Spawns the desired amount of prefabs from the array previously
+    set in the position provided. Place the values with this format: /spawn name
+    amount x y z. Example: /spawn Cube 2 10.5 6 9.5'
+  availablePrefabs:
+  - {fileID: 2852321179513788321, guid: 7e061b0efe3128647955152b6fed373a, type: 3}
+  - {fileID: 7100998952750240112, guid: f0891559711c9be488bdb207a0cbe5c0, type: 3}
+  - {fileID: 2351864481743290135, guid: 081c87cada6a6c54da9ccf1de2aa2553, type: 3}
+  - {fileID: 2273185913772436902, guid: 46b0d0b229b8e7741a5763d2cce98e7d, type: 3}

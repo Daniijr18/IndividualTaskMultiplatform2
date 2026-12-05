@@ -9,14 +9,14 @@ public class TpCommand : ConsoleCommand
     {
         player = GameObject.FindGameObjectWithTag("Player");
     }
-    public override string ExecuteCommand(string[] arguments)
+    public override ConsoleMessage ExecuteCommand(string[] arguments)
     {
         if(player == null)
         {
             InitializePlayer();
             if(player == null)
             {
-                return "Player not found, make sure the player has the tag Player";
+                return ConsoleMessage.Error("Player not found, make sure the player has the tag Player");
             }
         }
         float posX = 0f;
@@ -24,23 +24,23 @@ public class TpCommand : ConsoleCommand
         float posZ = 0f;
         if (arguments.Length < 3)
         {
-            return "Wrong format usage, please use the following format: /tp <x> <y> <z>";
+            return ConsoleMessage.Error("Wrong format usage, please use the following format: /tp <x> <y> <z>");
         }
         CultureInfo culture = CultureInfo.InvariantCulture;
         if (!(float.TryParse(arguments[0], NumberStyles.Float, culture, out posX)))
         {
-            return "Position X is not a valid number";
+            return ConsoleMessage.Error("Position X is not a valid number");
         }
         if (!(float.TryParse(arguments[1], NumberStyles.Float, culture, out posY)))
         {
-            return "Position Y is not a valid number";
+            return ConsoleMessage.Error("Position Y is not a valid number");
         }
         if (!(float.TryParse(arguments[2], NumberStyles.Float, culture, out posZ)))
         {
-            return "Position Z is not a valid number";
+            return ConsoleMessage.Error("Position Z is not a valid number");
         }
         Vector3 newPlayerPos = new Vector3(posX, posY, posZ);
         player.transform.position = newPlayerPos;
-        return $"Succesfully teleported to position: X={posX}, Y={posY}, Z={posZ}";
+        return ConsoleMessage.Normal($"Succesfully teleported to position: X={posX}, Y={posY}, Z={posZ}");
     }
 }

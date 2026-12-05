@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public enum ConsoleMessageType { Info, Warning, Error, Command, Exception }
+public enum ConsoleMessageType { Info, Warning, Error, Normal, Exception }
 
 public class ConsoleUIManager : MonoBehaviour
 {
@@ -110,7 +110,7 @@ public class ConsoleUIManager : MonoBehaviour
     }
     void HandleUnityConsoleLogs(string logMessage, string trackRace, LogType messageType)
     {
-        ConsoleMessageType consoleMessageType = ConsoleMessageType.Command;
+        ConsoleMessageType consoleMessageType = ConsoleMessageType.Normal;
         switch(messageType)
         {
             case LogType.Log:
@@ -135,7 +135,7 @@ public class ConsoleUIManager : MonoBehaviour
     {
         if (string.IsNullOrWhiteSpace(inputMessage)) return;
 
-        AddMessage(">\u00A0" + inputMessage, ConsoleMessageType.Command);
+        AddMessage(">\u00A0" + inputMessage, ConsoleMessageType.Normal);
 
         if(inputMessage.StartsWith("/"))
         {
@@ -167,7 +167,6 @@ public class ConsoleUIManager : MonoBehaviour
 
     void Execute(string input)
     {
-        // Remove the "/" and split into words: "/echo hi there" -> ["echo", "hi", "there"]
         string[] words = input.Substring(1).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
         if (words.Length == 0)
@@ -183,11 +182,12 @@ public class ConsoleUIManager : MonoBehaviour
         }
 
         string[] arguments = words[1..];
-        string output = command.ExecuteCommand(arguments);
-
-        if (!string.IsNullOrEmpty(output))
+        ConsoleMessage outputMessage = command.ExecuteCommand(arguments);
+        string messageText = outputMessage.GetMessageText();
+        ConsoleMessageType messageType = outputMessage.GetMessageType();
+        if (!string.IsNullOrEmpty(messageText))
         {
-            AddMessage(output, ConsoleMessageType.Command);
+            AddMessage(messageText, messageType);
         }
     }
 
@@ -237,7 +237,7 @@ public class ConsoleUIManager : MonoBehaviour
         {
             case ConsoleMessageType.Info:
                 return Color.cyan;
-            case ConsoleMessageType.Command:
+            case ConsoleMessageType.Normal:
                 return Color.white;
             case ConsoleMessageType.Error:
                 return Color.red;
