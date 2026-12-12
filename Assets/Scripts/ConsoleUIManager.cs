@@ -19,6 +19,12 @@ public class ConsoleUIManager : MonoBehaviour
     [SerializeField] int maxLines = 200;
     [SerializeField] GameObject commandConsole;
     [SerializeField] TextMeshProUGUI suggestionText;
+    [SerializeField] Color normalColor = Color.white;
+    [SerializeField] Color infoColor = Color.cyan;
+    [SerializeField] Color warningColor = Color.yellow;
+    [SerializeField] Color errorColor = Color.red;
+    [SerializeField] Color exceptionColor = Color.green;
+    bool isOpened = false;
 
     void Awake()
     {
@@ -231,22 +237,22 @@ public class ConsoleUIManager : MonoBehaviour
         activeLines.Add(line);
         return line;
     }
-    static Color GetColor(ConsoleMessageType type)
+    Color GetColor(ConsoleMessageType type)
     {
         switch(type)
         {
             case ConsoleMessageType.Info:
-                return Color.cyan;
+                return infoColor;
             case ConsoleMessageType.Normal:
-                return Color.white;
+                return normalColor;
             case ConsoleMessageType.Error:
-                return Color.red;
+                return errorColor;
             case ConsoleMessageType.Warning:
-                return Color.yellow;
+                return warningColor;
             case ConsoleMessageType.Exception:
-                return Color.green;
+                return exceptionColor;
             default:
-                return Color.white;
+                return normalColor;
         }
     }
     public void OpenConsole()
@@ -256,6 +262,7 @@ public class ConsoleUIManager : MonoBehaviour
         inputField.ActivateInputField();
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 0f;
+        isOpened = true;
     }
     public void DebugLogTest()
     {
@@ -276,5 +283,10 @@ public class ConsoleUIManager : MonoBehaviour
     public void CloseConsole()
     {
         commandConsole.SetActive(false);
+        isOpened = false;
+    }
+    public bool GetIsOpened()
+    {
+        return isOpened;
     }
 }

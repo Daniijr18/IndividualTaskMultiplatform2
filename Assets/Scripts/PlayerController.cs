@@ -4,24 +4,30 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     [SerializeField] GameObject sceneInfo;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [SerializeField] InputActionReference openAction;
+    private void Start()
     {
-        
+        sceneInfo.SetActive(true);
+    }
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void OnEnable()
+    {
+        openAction.action.performed += OnOpenPerformed;
+        openAction.action.Enable();
     }
 
-    // Update is called once per frame
-    void Update()
+    void OnDisable()
     {
-        HandleInput();
+        openAction.action.performed -= OnOpenPerformed;
+        openAction.action.Disable();
     }
-    private void HandleInput()
+
+    void OnOpenPerformed(InputAction.CallbackContext context)
     {
-        if (Input.GetKeyDown(KeyCode.F))
-        {
-            ClearUI();
-            ConsoleUIManager.Instance.OpenConsole();
-        }
+        if (ConsoleUIManager.Instance.GetIsOpened()) return;
+
+        ClearUI();
+        ConsoleUIManager.Instance.OpenConsole();
     }
     private void ClearUI()
     {

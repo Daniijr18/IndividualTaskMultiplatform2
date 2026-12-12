@@ -10,20 +10,29 @@ public class LoadSceneCommand : ConsoleCommand
     {
         if (arguments.Length == 0)
         {
-            return ConsoleMessage.Error("No scene index provided");
+            return ConsoleMessage.Error("No scene index or name provided. Usage: /loadscene <index or name>");
         }
-        string sceneIndexText = arguments[0];
-        int sceneIndex = int.Parse(sceneIndexText);
-        int sceneCount = SceneManager.sceneCountInBuildSettings;
-        if(sceneIndex < 0)
+        if (int.TryParse(arguments[0], out int index))
         {
-            return ConsoleMessage.Error("Scene index not valid, use an index above 0");
+            if (index < 0 || index >= SceneManager.sceneCountInBuildSettings)
+            {
+                return ConsoleMessage.Error($"Scene index {index} does not exist. Valid indexes: 0 to {SceneManager.sceneCountInBuildSettings - 1}");
+
+            }
+            SceneManager.LoadScene(index);
+            ConsoleUIManager.Instance.CloseConsole();
+            return ConsoleMessage.Normal($"Loading scene {index}");
         }
-        else if(sceneIndex >= sceneCount) 
+
+        string sceneName = string.Join(" ", arguments);
+
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
         {
-            return ConsoleMessage.Error($"Scene with index: {sceneIndex} does not exist, use a valid one. Current amount of scenes: {sceneCount}");
+            return ConsoleMessage.Error($"Scene '{sceneName}' was not found in the Build Settings, add it or create it");
         }
-        SceneManager.LoadScene(sceneIndex);
-        return ConsoleMessage.Normal($"Scene {sceneIndex} succesfully loaded");
+
+        SceneManager.LoadScene(sceneName);
+        ConsoleUIManager.Instance.CloseConsole();
+        return ConsoleMessage.Normal($"Loading scene {sceneName}");
     }
 }
