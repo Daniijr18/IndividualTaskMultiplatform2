@@ -1,7 +1,5 @@
-using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.Windows;
 
 [CreateAssetMenu(fileName = "loadscene", menuName = "Console/Commands/LoadScene")]
 public class LoadSceneCommand : ConsoleCommand

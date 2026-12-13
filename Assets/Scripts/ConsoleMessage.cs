@@ -1,5 +1,3 @@
-using UnityEngine;
-
 public readonly struct ConsoleMessage
 {
     public readonly string messagetext;

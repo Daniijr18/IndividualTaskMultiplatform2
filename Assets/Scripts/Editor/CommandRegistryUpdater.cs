@@ -9,14 +9,14 @@ public class CommandRegistryUpdater : AssetPostprocessor
         string[] registryGuids = AssetDatabase.FindAssets("t:CommandRegistry");
         if (registryGuids.Length == 0) return;
 
-        CommandRegistry registry = AssetDatabase.LoadAssetAtPath<CommandRegistry>(
-            AssetDatabase.GUIDToAssetPath(registryGuids[0]));
+        CommandRegistry registry = AssetDatabase.LoadAssetAtPath<CommandRegistry>(AssetDatabase.GUIDToAssetPath(registryGuids[0]));
 
-        List<ConsoleCommand> found = AssetDatabase.FindAssets("t:ConsoleCommand").Select(guid => AssetDatabase.LoadAssetAtPath<ConsoleCommand>(AssetDatabase.GUIDToAssetPath(guid))).ToList();
+        List<ConsoleCommand> foundCommands = AssetDatabase.FindAssets("t:ConsoleCommand").Select(guid => AssetDatabase.LoadAssetAtPath<ConsoleCommand>(AssetDatabase.GUIDToAssetPath(guid))).OrderBy(command => command.name).ToList();
 
-        if (registry.commands.SequenceEqual(found)) return;
+        if (registry.commands.SequenceEqual(foundCommands)) return;
 
-        registry.commands = found;
+        registry.commands = foundCommands;
         EditorUtility.SetDirty(registry);
+        AssetDatabase.SaveAssetIfDirty(registry);
     }
 }

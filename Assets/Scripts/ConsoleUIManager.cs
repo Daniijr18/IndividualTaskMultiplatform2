@@ -11,7 +11,7 @@ public class ConsoleUIManager : MonoBehaviour
     private readonly List<ConsoleLine> activeLines = new List<ConsoleLine>();
     private readonly List<ConsoleLine> pooledLines = new List<ConsoleLine>();
     public static ConsoleUIManager Instance { get; private set; }
-    Dictionary<string, ConsoleCommand> commands = new Dictionary<string, ConsoleCommand>();
+    Dictionary<string, ConsoleCommand> commands = new Dictionary<string, ConsoleCommand>(StringComparer.OrdinalIgnoreCase);
     [SerializeField] CommandRegistry commandRegistry;
     [SerializeField] TMP_InputField inputField;
     [SerializeField] ScrollRect scrollRect;
@@ -157,16 +157,10 @@ public class ConsoleUIManager : MonoBehaviour
 
     public void AddMessage(string message, ConsoleMessageType lineType)
     {
-        Transform content = scrollRect.content;
-
-        if (content.childCount >= maxLines) 
-        {
-            return;
-        };
-
         ConsoleLine line = GetLine();
         line.SetText(message, GetColor(lineType));
 
+        if (!isOpened) return;
         Canvas.ForceUpdateCanvases();
         scrollRect.verticalNormalizedPosition = 0f;
     }

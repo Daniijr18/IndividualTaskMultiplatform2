@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "help", menuName = "Console/Commands/Help")]
@@ -7,27 +8,24 @@ public class HelpCommand : ConsoleCommand
     [SerializeField] CommandRegistry commandRegistry;
     public override ConsoleMessage ExecuteCommand(string[] arguments)
     {
-        string helpString = "";
         if (arguments.Length == 0)
         {
-            helpString = "Available commands:\n";
-            foreach (var command in commandRegistry.commands)
-            {
-                helpString += $"/{command.CommandName} - {command.Description}\n";
-            }
-            return ConsoleMessage.Normal(helpString);
-        }
-        else
-        {
-            string wanted = arguments[0].TrimStart('/');
+            StringBuilder text = new StringBuilder("Available commands:");
             foreach (ConsoleCommand command in commandRegistry.commands)
             {
-                if (string.Equals(command.CommandName, wanted))
-                {
-                    return ConsoleMessage.Normal($"/{command.CommandName} - {command.Description}");
-                }
+                text.Append($"\n/{command.CommandName} - {command.Description}");
             }
-            return ConsoleMessage.Normal($"Command '{wanted}' not found.");
+            return ConsoleMessage.Normal(text.ToString());
         }
+
+        string wanted = arguments[0].TrimStart('/');
+        foreach (ConsoleCommand command in commandRegistry.commands)
+        {
+            if (string.Equals(command.CommandName, wanted, StringComparison.OrdinalIgnoreCase))
+            {
+                return ConsoleMessage.Normal($"/{command.CommandName} - {command.Description}");
+            }
+        }
+        return ConsoleMessage.Error($"Command '{wanted}' not found.");
     }
 }

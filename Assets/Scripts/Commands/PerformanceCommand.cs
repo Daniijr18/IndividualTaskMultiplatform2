@@ -13,6 +13,6 @@ public class PerformanceCommand : ConsoleCommand
         }
 
         float fps = 1000f / ms;
-        return ConsoleMessage.Normal(string.Format(CultureInfo.InvariantCulture, $"Performance: {ms}ms | {fps}FPS"));
+        return ConsoleMessage.Normal(string.Format(CultureInfo.InvariantCulture, "Performance: {0:F1} ms | {1:F0} FPS", ms, fps));
     }
 }

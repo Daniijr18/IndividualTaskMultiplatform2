@@ -1,5 +1,3 @@
-using System;
-using System.Globalization;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "version", menuName = "Console/Commands/Version")]

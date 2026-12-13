@@ -1,7 +1,5 @@
-using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.Windows;
 
 [CreateAssetMenu(fileName = "reloadscene", menuName = "Console/Commands/ReloadScene")]
 public class ReloadSceneCommand : ConsoleCommand
