@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,10 +7,10 @@ public enum ConsoleMessageType { Info, Warning, Error, Normal, Exception }
 
 public class ConsoleUIManager : MonoBehaviour
 {
-    private readonly List<ConsoleLine> activeLines = new List<ConsoleLine>();
-    private readonly List<ConsoleLine> pooledLines = new List<ConsoleLine>();
+    private ConsoleLine[] consoleLines;
+    private int oldestLineIndex = 0;
+    private int activeLinesCount = 0;
     public static ConsoleUIManager Instance { get; private set; }
-    Dictionary<string, ConsoleCommand> commands = new Dictionary<string, ConsoleCommand>(StringComparer.OrdinalIgnoreCase);
     [SerializeField] CommandRegistry commandRegistry;
     [SerializeField] TMP_InputField inputField;
     [SerializeField] ScrollRect scrollRect;
@@ -30,20 +29,13 @@ public class ConsoleUIManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
+            enabled = false;
             Destroy(gameObject);
             return;
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
-        foreach (ConsoleCommand command in commandRegistry.commands)
-        {
-            if (string.IsNullOrWhiteSpace(command.CommandName))
-            {
-                Debug.LogWarning("Command asset without name: " + command.name);
-                continue;
-            }
-            commands[command.CommandName] = command;
-        }
+        consoleLines = new ConsoleLine[maxLines];
     }
     private void Start()
     {
@@ -55,7 +47,8 @@ public class ConsoleUIManager : MonoBehaviour
     }
     private void HandleInput()
     {
-        if(Input.GetKeyDown(KeyCode.Tab))
+        if(!isOpened) return; 
+        if (Input.GetKeyDown(KeyCode.Tab))
         {
             if(inputField.isFocused && suggestionText.text.Length > 0)
             {
@@ -78,43 +71,55 @@ public class ConsoleUIManager : MonoBehaviour
         inputField.onValueChanged.RemoveListener(SuggestMessage);
         Application.logMessageReceived -= HandleUnityConsoleLogs;
     }
+    ConsoleCommand FindCommand(string input, int nameLength)
+    {
+        ConsoleCommand[] all = commandRegistry.commands;
+
+        for (int i = 0; i < all.Length; i++)
+        {
+            string name = all[i].CommandName;
+
+            if (name.Length == nameLength && string.Compare(name, 0, input, 1, nameLength, StringComparison.OrdinalIgnoreCase) == 0)
+            {
+                return all[i];
+            }
+        }
+        return null;
+    }
     void SuggestMessage(string currentMessage)
     {
-        string  currentSuggestionText = string.Empty;
-        if (string.IsNullOrEmpty(currentMessage) || !currentMessage.StartsWith("/") || currentMessage.Contains(" "))
-        {
-            suggestionText.text = "";
-        }
-        else
+        string  currentSuggestionText = "";
+        if (currentMessage.Length > 1 && currentMessage[0] == '/' && currentMessage.IndexOf(' ') < 0)
         {
             currentSuggestionText = GetSuggestedCommand(currentMessage);
+        }
+
+        if (suggestionText.text != currentSuggestionText)
+        {
             suggestionText.text = currentSuggestionText;
         }
     }
     string GetSuggestedCommand(string currentMessage)
     {
-        string textTyped = currentMessage.Substring(1);
-        string suggestiontext = string.Empty;
-        if (textTyped.Length == 0) return "";
-
+        int typedLength = currentMessage.Length - 1;
         string best = null;
 
-        foreach (string name in commands.Keys)
+        foreach (ConsoleCommand command in commandRegistry.commands)
         {
-            if (name.Length <= textTyped.Length) continue;
-            if (!name.StartsWith(textTyped, StringComparison.OrdinalIgnoreCase)) continue;
+            string name = command.CommandName;
+            if (name.Length <= typedLength) continue;
+            if (string.Compare(name, 0, currentMessage, 1, typedLength, StringComparison.OrdinalIgnoreCase) != 0) continue;
 
-            if (best == null || string.Compare(name, best, StringComparison.OrdinalIgnoreCase) < 0) 
+            if (best == null || string.Compare(name, best, StringComparison.OrdinalIgnoreCase) < 0)
             {
                 best = name;
             }
         }
 
         if (best == null) return "";
-        suggestiontext = currentMessage + best.Substring(textTyped.Length);
-        return suggestiontext;
+        return currentMessage + best.Substring(typedLength);
     }
-    void HandleUnityConsoleLogs(string logMessage, string trackRace, LogType messageType)
+    void HandleUnityConsoleLogs(string logMessage, string stackTrace, LogType messageType)
     {
         ConsoleMessageType consoleMessageType = ConsoleMessageType.Normal;
         switch(messageType)
@@ -143,7 +148,7 @@ public class ConsoleUIManager : MonoBehaviour
 
         AddMessage(">\u00A0" + inputMessage, ConsoleMessageType.Normal);
 
-        if(inputMessage.StartsWith("/"))
+        if(inputMessage[0] == '/')
         {
             Execute(inputMessage);
         }
@@ -167,38 +172,45 @@ public class ConsoleUIManager : MonoBehaviour
 
     void Execute(string input)
     {
-        string[] words = input.Substring(1).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        int nameEnd = input.IndexOf(' ');
+        if (nameEnd < 0)
+        {
+            nameEnd = input.Length;
+        }
 
-        if (words.Length == 0)
+        if (nameEnd <= 1)
         {
             AddMessage("Write a command after the /", ConsoleMessageType.Error);
             return;
         }
 
-        if (!commands.TryGetValue(words[0], out ConsoleCommand command))
+        ConsoleCommand command = FindCommand(input, nameEnd - 1);
+        if (command == null)
         {
-            AddMessage("Unknown command: " + words[0], ConsoleMessageType.Error);
+            AddMessage("Unknown command: " + input.Substring(1, nameEnd - 1), ConsoleMessageType.Error);
             return;
         }
 
-        string[] arguments = words[1..];
-        ConsoleMessage outputMessage = command.ExecuteCommand(arguments);
-        string messageText = outputMessage.GetMessageText();
-        ConsoleMessageType messageType = outputMessage.GetMessageType();
-        if (!string.IsNullOrEmpty(messageText))
+        string[] arguments = input.Substring(nameEnd).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        ConsoleMessage outputMessage;
+        outputMessage = command.ExecuteCommand(arguments);
+
+        if (!string.IsNullOrEmpty(outputMessage.GetMessageText()))
         {
-            AddMessage(messageText, messageType);
+            AddMessage(outputMessage.GetMessageText(), outputMessage.GetMessageType());
         }
     }
 
     public void ClearConsole()
     {
-        foreach(ConsoleLine line in activeLines)
+        for (int i = 0; i < activeLinesCount; i++)
         {
-            line.gameObject.SetActive(false);
+            consoleLines[(oldestLineIndex + i) % maxLines].gameObject.SetActive(false);
         }
-        pooledLines.AddRange(activeLines);
-        activeLines.Clear();
+
+        oldestLineIndex = 0;
+        activeLinesCount = 0;
         SetConsoleInitialState();
     }
     public void SetConsoleInitialState()
@@ -208,27 +220,31 @@ public class ConsoleUIManager : MonoBehaviour
     }
     private ConsoleLine GetLine()
     {
-        ConsoleLine line;
+        int lineSlot;
 
-        if (pooledLines.Count > 0)
+        if (activeLinesCount < maxLines)
         {
-            int last = pooledLines.Count - 1;
-            line = pooledLines[last];
-            pooledLines.RemoveAt(last);
-            line.gameObject.SetActive(true);
-        }
-        else if (activeLines.Count >= maxLines)
-        {
-            line = activeLines[0];
-            activeLines.RemoveAt(0);
+            lineSlot = (oldestLineIndex + activeLinesCount) % maxLines;
+            activeLinesCount++;
         }
         else
         {
+            lineSlot = oldestLineIndex;
+            oldestLineIndex = (oldestLineIndex + 1) % maxLines;
+        }
+
+        ConsoleLine line = consoleLines[lineSlot];
+        if (line == null)
+        {
             line = Instantiate(messagePrefab, scrollRect.content);
+            consoleLines[lineSlot] = line;
+        }
+        else
+        {
+            line.gameObject.SetActive(true);
         }
 
         line.transform.SetAsLastSibling();
-        activeLines.Add(line);
         return line;
     }
     Color GetColor(ConsoleMessageType type)

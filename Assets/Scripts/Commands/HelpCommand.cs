@@ -6,16 +6,18 @@ using UnityEngine;
 public class HelpCommand : ConsoleCommand
 {
     [SerializeField] CommandRegistry commandRegistry;
+    readonly StringBuilder helpBuilder = new StringBuilder();
     public override ConsoleMessage ExecuteCommand(string[] arguments)
     {
         if (arguments.Length == 0)
         {
-            StringBuilder text = new StringBuilder("Available commands:");
+            helpBuilder.Clear();
+            helpBuilder.Append("Available commands:");
             foreach (ConsoleCommand command in commandRegistry.commands)
             {
-                text.Append($"\n/{command.CommandName} - {command.Description}");
+                helpBuilder.Append('\n').Append('/').Append(command.CommandName).Append(" - ").Append(command.Description);
             }
-            return ConsoleMessage.Normal(text.ToString());
+            return ConsoleMessage.Normal(helpBuilder.ToString());
         }
 
         string wanted = arguments[0].TrimStart('/');

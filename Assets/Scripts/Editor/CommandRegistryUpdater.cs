@@ -11,7 +11,7 @@ public class CommandRegistryUpdater : AssetPostprocessor
 
         CommandRegistry registry = AssetDatabase.LoadAssetAtPath<CommandRegistry>(AssetDatabase.GUIDToAssetPath(registryGuids[0]));
 
-        List<ConsoleCommand> foundCommands = AssetDatabase.FindAssets("t:ConsoleCommand").Select(guid => AssetDatabase.LoadAssetAtPath<ConsoleCommand>(AssetDatabase.GUIDToAssetPath(guid))).OrderBy(command => command.name).ToList();
+        ConsoleCommand[] foundCommands = AssetDatabase.FindAssets("t:ConsoleCommand").Select(guid => AssetDatabase.LoadAssetAtPath<ConsoleCommand>(AssetDatabase.GUIDToAssetPath(guid))).OrderBy(command => command.name).ToArray();
 
         if (registry.commands.SequenceEqual(foundCommands)) return;
 
